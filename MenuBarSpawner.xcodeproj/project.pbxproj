@@ -192,7 +192,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.test.MenuBarSpawner;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.thawapp.MenuBarSpawner;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
 			};
@@ -215,7 +215,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.test.MenuBarSpawner;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.thawapp.MenuBarSpawner;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
 			};
@@ -295,7 +295,7 @@
 				DEVELOPMENT_TEAM = A7CKWF99ML;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.test.MenuBarSpawnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.thawapp.MenuBarSpawner.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
@@ -312,7 +312,7 @@
 				DEVELOPMENT_TEAM = A7CKWF99ML;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.test.MenuBarSpawnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.thawapp.MenuBarSpawner.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
