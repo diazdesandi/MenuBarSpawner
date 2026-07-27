@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# mbspawn - control MenuBarSpawner from scripts (e.g. Thaw's build/watch pipeline).
+#
+# Talks NDJSON over the app's Unix domain control socket at
+#   ~/Library/Application Support/MenuBarSpawner/control.sock
+#
+# Usage:
+#   mbspawn add    [--id ID] --title TEXT [--icon SYMBOL] [--tint TINT] [--value TEXT] [--ttl SECONDS]
+#   mbspawn add    [--id ID] --image PATH [--template] [--title TEXT] [--tint TINT] [--value TEXT] [--ttl SECONDS]
+#   mbspawn add    [--id ID] --kind spacer [--width N]
+#   mbspawn update --id ID   [--title TEXT] [--icon SYMBOL] [--image PATH] [--template] [--width N]
+#                            [--tint TINT] [--value TEXT] [--ttl SECONDS]
+#   mbspawn remove --id ID
+#   mbspawn clear
+#   mbspawn list
+#
+# TINT is one of: neutral, info, success, warning, error
+# --image implies --kind image (base64-encodes the file's contents for you)
+# --kind is one of: symbol (default), image, spacer
+# --width sets the spacer width in points (default 20, spacer kind only)
+# --template marks an --image as a template (monochrome) image
+#
+# Examples:
+#   mbspawn add --id thaw-build --title "Building" --icon hammer.fill --tint warning
+#   mbspawn update --id thaw-build --title "Build OK" --icon checkmark.circle.fill --tint success --ttl 4
+#   mbspawn add --id thaw-logo --image ./logo.png --template
+#   mbspawn add --kind spacer --width 12
+#   mbspawn remove --id thaw-build
+
+SOCK="${MBSPAWN_SOCKET:-$HOME/Library/Application Support/MenuBarSpawner/control.sock}"
+
+usage() {
+  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+json_escape() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '%s' "$s"
+}
+
+send() {
+  local payload=$1
+  if [[ ! -S "$SOCK" ]]; then
+    echo "mbspawn: no control socket at $SOCK (is MenuBarSpawner running?)" >&2
+    exit 1
+  fi
+  printf '%s\n' "$payload" | nc -U -w 2 "$SOCK"
+  echo
+}
+
+[[ $# -ge 1 ]] || usage
+CMD=$1
+shift || true
+
+ID="" TITLE="" ICON="" TINT="" VALUE="" TTL="" KIND="" IMAGE="" WIDTH="" TEMPLATE=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --id)       ID=$2; shift 2 ;;
+    --title)    TITLE=$2; shift 2 ;;
+    --icon)     ICON=$2; shift 2 ;;
+    --tint)     TINT=$2; shift 2 ;;
+    --value)    VALUE=$2; shift 2 ;;
+    --ttl)      TTL=$2; shift 2 ;;
+    --kind)     KIND=$2; shift 2 ;;
+    --image)    IMAGE=$2; shift 2 ;;
+    --width)    WIDTH=$2; shift 2 ;;
+    --template) TEMPLATE=1; shift ;;
+    *) echo "mbspawn: unknown argument: $1" >&2; usage ;;
+  esac
+done
+
+case "$CMD" in
+  add|update)
+    if [[ -n "$IMAGE" ]]; then
+      [[ -f "$IMAGE" ]] || { echo "mbspawn: --image file not found: $IMAGE" >&2; exit 1; }
+      KIND="image"
+    fi
+
+    fields="\"cmd\":\"$CMD\""
+    [[ -n "$ID" ]]    && fields+=",\"id\":\"$(json_escape "$ID")\""
+    [[ -n "$TITLE" ]] && fields+=",\"title\":\"$(json_escape "$TITLE")\""
+    [[ -n "$ICON" ]]  && fields+=",\"icon\":\"$(json_escape "$ICON")\""
+    [[ -n "$TINT" ]]  && fields+=",\"tint\":\"$(json_escape "$TINT")\""
+    [[ -n "$VALUE" ]] && fields+=",\"value\":\"$(json_escape "$VALUE")\""
+    [[ -n "$TTL" ]]   && fields+=",\"ttl\":$TTL"
+    [[ -n "$KIND" ]]  && fields+=",\"kind\":\"$(json_escape "$KIND")\""
+    [[ -n "$WIDTH" ]] && fields+=",\"width\":$WIDTH"
+    [[ -n "$TEMPLATE" ]] && fields+=",\"imageTemplate\":true"
+    if [[ -n "$IMAGE" ]]; then
+      B64=$(base64 < "$IMAGE" | tr -d '\n')
+      fields+=",\"imageBase64\":\"$B64\""
+    fi
+    send "{$fields}"
+    ;;
+  remove)
+    [[ -n "$ID" ]] || { echo "mbspawn: remove requires --id" >&2; exit 1; }
+    send "{\"cmd\":\"remove\",\"id\":\"$(json_escape "$ID")\"}"
+    ;;
+  clear)
+    send '{"cmd":"clear"}'
+    ;;
+  list)
+    send '{"cmd":"list"}'
+    ;;
+  *)
+    usage
+    ;;
+esac
